@@ -1,0 +1,58 @@
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+
+const userSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: [true, 'Name is required'],
+    trim: true,
+  },
+  email: {
+    type: String,
+    required: [true, 'Email is required'],
+    unique: true,
+    lowercase: true,
+    trim: true,
+  },
+  password: {
+    type: String,
+    required: [true, 'Password is required'],
+    select: false, // Don't return password by default
+  },
+  role: {
+    type: String,
+    enum: ['student', 'admin'],
+    default: 'student',
+  },
+  college: String,
+  department: String,
+  year: String,
+  bio: String,
+  profile_picture: String,
+  github_url: String,
+  linkedin_url: String,
+}, {
+  timestamps: true,
+});
+
+// Hash password before saving
+userSchema.pre('save', async function() {
+  if (!this.isModified('password')) return;
+  this.password = await bcrypt.hash(this.password, 12);
+});
+
+
+// Compare password method
+userSchema.methods.comparePassword = async function(candidatePassword, userPassword) {
+  return await bcrypt.compare(candidatePassword, userPassword);
+};
+
+// Safe JSON method
+userSchema.methods.toSafeJSON = function() {
+  const userObj = this.toObject();
+  delete userObj.password;
+  return userObj;
+};
+
+const User = mongoose.model('User', userSchema);
+module.exports = User;
